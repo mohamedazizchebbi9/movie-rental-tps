@@ -1,0 +1,66 @@
+@model IEnumerable<Movie>
+
+@{
+    ViewData["Title"] = "Films";
+    var currentPage = (int)ViewData["Page"]!;
+    var totalPages = (int)ViewData["TotalPages"]!;
+}
+
+<h1>Films</h1>
+
+<p>
+    <a asp-action="Create" class="btn btn-primary">Créer un film</a>
+</p>
+
+<table class="table">
+    <thead>
+        <tr>
+            <th>
+                <a asp-action="Index"
+                   asp-route-sortOrder="@ViewData["NameSort"]"
+                   asp-route-page="1"
+                   asp-route-pageSize="@ViewData["PageSize"]">Nom</a>
+            </th>
+            <th>
+                <a asp-action="Index"
+                   asp-route-sortOrder="@ViewData["GenreSort"]"
+                   asp-route-page="1"
+                   asp-route-pageSize="@ViewData["PageSize"]">Genre</a>
+            </th>
+            <th></th>
+        </tr>
+    </thead>
+    <tbody>
+        @foreach (var movie in Model)
+        {
+            <tr>
+                <td>@movie.Name</td>
+                <td>@movie.Genre?.Name</td>
+                <td>
+                    <a asp-action="Details" asp-route-id="@movie.Id">Détails</a> |
+                    <a asp-action="Edit" asp-route-id="@movie.Id">Modifier</a> |
+                    <a asp-action="Delete" asp-route-id="@movie.Id">Supprimer</a> |
+                    <a asp-controller="Review" asp-action="Index" asp-route-movieId="@movie.Id">Avis</a> |
+                </td>
+            </tr>
+        }
+    </tbody>
+</table>
+
+<nav aria-label="Pagination">
+    @if (currentPage > 1)
+    {
+        <a asp-action="Index"
+           asp-route-sortOrder="@ViewData["CurrentSort"]"
+           asp-route-page="@(currentPage - 1)"
+           asp-route-pageSize="@ViewData["PageSize"]">Précédent</a>
+    }
+    <span class="mx-2">Page @currentPage / @totalPages</span>
+    @if (currentPage < totalPages)
+    {
+        <a asp-action="Index"
+           asp-route-sortOrder="@ViewData["CurrentSort"]"
+           asp-route-page="@(currentPage + 1)"
+           asp-route-pageSize="@ViewData["PageSize"]">Suivant</a>
+    }
+</nav>

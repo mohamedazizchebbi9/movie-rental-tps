@@ -1,0 +1,13 @@
+@model MyMvcApp.Controllers.ErrorViewModel
+@{
+    ViewData["Title"] = "Error";
+}
+
+<h1 class="text-danger">An error occurred.</h1>
+<p>We're sorry, but your request could not be completed.</p>
+@if (Model.ShowRequestId)
+{
+    <p>
+        <strong>Request ID:</strong> <code>@Model.RequestId</code>
+    </p>
+}

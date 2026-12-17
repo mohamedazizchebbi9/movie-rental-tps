@@ -1,0 +1,20 @@
+@model List<Review>
+@{ ViewData["Title"] = "Avis"; var movieId = Context.Request.Query["movieId"]; }
+
+<h1>Avis : @ViewData["MovieName"]</h1>
+<p>
+    <a asp-action="Create" asp-route-movieId="@movieId" class="btn btn-primary">Ajouter un avis</a>
+    <a asp-controller="Movie" asp-action="Index" class="btn btn-secondary">Retour aux films</a>
+</p>
+
+@if (!Model.Any()) { <p>Aucun avis pour ce film.</p> }
+
+@foreach (var r in Model)
+{
+    <div class="card mb-2"><div class="card-body">
+        <strong>@r.Author</strong> – @r.Rating/5
+        <small class="text-muted">(@r.CreatedAt.ToLocalTime())</small>
+        @if (r.Comment != null) { <p class="mb-1">@r.Comment</p> }
+        @foreach (var t in r.Tags) { <span class="badge bg-secondary me-1">@t</span> }
+    </div></div>
+}

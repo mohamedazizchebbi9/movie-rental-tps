@@ -1,0 +1,32 @@
+@model IEnumerable<Rental>
+
+@{
+    ViewData["Title"] = "Rentals";
+}
+
+<h1>Rentals</h1>
+
+@if (TempData["RentalSuccess"] is string message)
+{
+    <div class="alert alert-success" role="status">@message</div>
+}
+
+<p>
+    <a asp-controller="Movie" asp-action="Index" class="btn btn-primary">Browse movies</a>
+</p>
+
+<table class="table">
+    <thead>
+        <tr><th>Movie Id</th><th>Customer</th><th>Date</th></tr>
+    </thead>
+    <tbody>
+        @foreach (var rental in Model)
+        {
+            <tr>
+                <td>@rental.MovieId</td>
+                <td>@rental.Customer?.Name</td>
+                <td>@rental.RentedAt.ToLocalTime()</td>
+            </tr>
+        }
+    </tbody>
+</table>

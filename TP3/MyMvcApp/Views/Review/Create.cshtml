@@ -1,0 +1,31 @@
+@model Review
+@{ ViewData["Title"] = "Ajouter un avis"; }
+
+<h1>Ajouter un avis</h1>
+
+<form asp-action="Create" method="post">
+    <input type="hidden" asp-for="MovieId" />
+    <div class="mb-3">
+        <label asp-for="Author" class="form-label">Auteur</label>
+        <input asp-for="Author" class="form-control" />
+        <span asp-validation-for="Author" class="text-danger"></span>
+    </div>
+    <div class="mb-3">
+        <label asp-for="Rating" class="form-label">Note</label>
+        <select asp-for="Rating" class="form-select">
+            @for (int i = 1; i <= 5; i++) { <option value="@i">@i</option> }
+        </select>
+    </div>
+    <div class="mb-3">
+        <label asp-for="Comment" class="form-label">Commentaire (optionnel)</label>
+        <textarea asp-for="Comment" class="form-control"></textarea>
+    </div>
+    <div class="mb-3">
+        <label class="form-label">Étiquettes (séparées par des virgules)</label>
+        <input name="tagsText" class="form-control" placeholder="suspense, effets spéciaux" />
+    </div>
+    <button type="submit" class="btn btn-primary">Enregistrer</button>
+    <a asp-action="Index" asp-route-movieId="@Model.MovieId" class="btn btn-secondary">Annuler</a>
+</form>
+
+@section Scripts { <partial name="_ValidationScriptsPartial" /> }

@@ -24,6 +24,9 @@ public class RentalDbContext : DbContext
         .HasForeignKey(c => c.MembershipTypeId)
         .OnDelete(DeleteBehavior.Restrict);
 
+    // Au plus un client par compte (les valeurs NULL restent autorisées).
+    modelBuilder.Entity<Customer>().HasIndex(c => c.UserId).IsUnique();
+
     modelBuilder.Entity<Rental>()
         .HasOne(r => r.Customer)
         .WithMany(c => c.Rentals)

@@ -17,5 +17,9 @@ public class Customer
     public int MembershipTypeId { get; set; }
     public MembershipType? MembershipType { get; set; }
 
+    // Compte Identity associé (autre base, donc sans clé étrangère). Null pour un client saisi à la main.
+    [StringLength(450)]
+    public string? UserId { get; set; }
+
     public ICollection<Rental> Rentals { get; set; } = new List<Rental>();
 }

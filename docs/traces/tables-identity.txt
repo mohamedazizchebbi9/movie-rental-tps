@@ -1,0 +1,18 @@
+Tables de IdentityDb_TP4 :
+  __EFMigrationsHistory
+  AspNetRoleClaims
+  AspNetRoles
+  AspNetUserClaims
+  AspNetUserLogins
+  AspNetUserRoles
+  AspNetUsers
+  AspNetUserTokens
+
+Colonnes ajoutées à AspNetUsers (nom | type | nullable) :
+  City | nvarchar(100) | NO
+  CustomerId | int | YES
+
+Lien compte / client (Email | City | CustomerId | rôle) :
+  admin@movierental.test | Tunis | NULL | Admin
+  amira@example.com | Sousse | 3 | Customer
+  karim@example.com | Sfax | 4 | Customer

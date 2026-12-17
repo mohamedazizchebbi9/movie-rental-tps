@@ -1,0 +1,28 @@
+=== Q7 : UseAuthorization() placé AVANT UseAuthentication() ===
+  GET  /Identity/Account/Login -> 200
+  POST /Identity/Account/Login -> 302 Location: /
+  GET  /Rental/MesLocations -> 302 Location: /Identity/Account/Login?ReturnUrl=%2FRental%2FMesLocations
+
+=== Q11 : variante vulnérable (contrôle de propriété retiré), second client, location n°1 du premier ===
+  GET  /Identity/Account/Login -> 200
+  POST /Identity/Account/Login -> 302 Location: /
+  GET  /Rental/Details/1 -> 200
+  Page : Location n° 1 Film Inception Date 17/12/2026 11:14 Retour à mes locations
+
+=== Q8 : base des locations injoignable pendant l'inscription ===
+  GET  /Identity/Account/Register -> 200
+  POST /Identity/Account/Register -> 302 Location: /
+  Journal : Client non créé pour l'utilisateur …, création différée
+  AspNetUsers (Email | City | CustomerId) :
+    leila@example.com | Bizerte | NULL
+--- base rétablie : première location
+  GET  /Identity/Account/Login -> 200
+  POST /Identity/Account/Login -> 302 Location: /
+  GET  /Movie/Details/3 -> 200
+  POST /Rental/Louer/3 -> 302 Location: /Rental/MesLocations
+  GET  /Rental/MesLocations -> 200
+  Page : Mes locations Film loué avec succès. Film Date Interstellar 17/12/2026 11:16 Détails
+  AspNetUsers (Email | City | CustomerId) :
+    leila@example.com | Bizerte | 5
+  rental.Customers (Id | Name | Email) :
+    5 | leila@example.com | leila@example.com

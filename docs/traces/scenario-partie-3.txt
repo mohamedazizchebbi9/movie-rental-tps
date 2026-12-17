@@ -1,0 +1,67 @@
+1. Anonyme ouvre le catalogue
+  HTTP  : 200 /Movie
+  Menu  : Home | Privacy | Genres | Films | Inscription | Connexion
+  Page  : Films Tous les genres Action Drame Science-fiction Disponibles uniquement Rechercher Nom Genre Disponible Gladiator Action Oui Détails | Avis Inception Science-fiction Oui Détails | Avis Interstellar Science-fiction Oui Détails | Avis Page 1 / 1
+
+2. Anonyme tente /Rental/MesLocations
+  HTTP  : 302 /Rental/MesLocations -> /Identity/Account/Login?ReturnUrl=%2FRental%2FMesLocations
+          200 /Identity/Account/Login?ReturnUrl=%2FRental%2FMesLocations
+  Menu  : Home | Privacy | Genres | Films | Inscription | Connexion
+  Page  : Connexion E-mail Mot de passe Rester connecté Se connecter Créer un compte
+
+Q9a. Anonyme tente /Genre/Create
+  HTTP  : 302 /Genre/Create -> /Identity/Account/Login?ReturnUrl=%2FGenre%2FCreate
+          200 /Identity/Account/Login?ReturnUrl=%2FGenre%2FCreate
+
+3. Inscription avec ville
+  HTTP  : 302 /Identity/Account/Register -> /
+          200 /
+  Menu  : Home | Privacy | Genres | Films | Mes locations | Déconnexion
+  Page  : Bienvenue Gérez les genres et les films du catalogue. Genres Films
+
+4. Client loue un film disponible
+  HTTP  : 302 /Rental/Louer/1 -> /Rental/MesLocations
+          200 /Rental/MesLocations
+  Menu  : Home | Privacy | Genres | Films | Mes locations | Déconnexion
+  Page  : Mes locations Film loué avec succès. Film Date Inception 17/12/2026 11:14 Détails
+
+4 (suite). Le film est devenu indisponible
+  HTTP  : 200 /Movie
+  Menu  : Home | Privacy | Genres | Films | Mes locations | Déconnexion
+  Page  : Films Tous les genres Action Drame Science-fiction Disponibles uniquement Rechercher Nom Genre Disponible Gladiator Action Oui Détails | Avis Inception Science-fiction Non Détails | Avis Interstellar Science-fiction Oui Détails | Avis Page 1 / 1
+
+5. Le même client loue le même film
+  HTTP  : 302 /Rental/Louer/1 -> /Rental/MesLocations
+          200 /Rental/MesLocations
+  Menu  : Home | Privacy | Genres | Films | Mes locations | Déconnexion
+  Page  : Mes locations Ce film est déjà loué. Film Date Inception 17/12/2026 11:14 Détails
+
+6. Client tente /Genre/Create
+  HTTP  : 302 /Genre/Create -> /Identity/Account/AccessDenied?ReturnUrl=%2FGenre%2FCreate
+          200 /Identity/Account/AccessDenied?ReturnUrl=%2FGenre%2FCreate
+  Menu  : Home | Privacy | Genres | Films | Mes locations | Déconnexion
+  Page  : Accès refusé Votre compte n'a pas les droits nécessaires pour ouvrir cette page. Retour à l'accueil
+
+Q11. Mes locations du second client
+  HTTP  : 200 /Rental/MesLocations
+  Menu  : Home | Privacy | Genres | Films | Mes locations | Déconnexion
+  Page  : Mes locations Vous n'avez encore loué aucun film. Voir le catalogue
+
+Q11. Second client ouvre /Rental/Details/1 (location du premier), version corrigée
+  HTTP  : 404 /Rental/Details/1
+
+7. Admin crée un genre
+  HTTP  : 302 /Genre/Create -> /Genre
+          200 /Genre
+  Menu  : Home | Privacy | Genres | Films | Mes locations | Locations | Clients | Utilisateurs | Statistiques | Déconnexion
+  Page  : Genres Genre « Comédie » créé. Créer un genre Nom Action Modifier Supprimer Comédie Modifier Supprimer Drame Modifier Supprimer Science-fiction Modifier Supprimer
+
+8. Admin ouvre la liste des utilisateurs
+  HTTP  : 200 /UserManagement
+  Menu  : Home | Privacy | Genres | Films | Mes locations | Locations | Clients | Utilisateurs | Statistiques | Déconnexion
+  Page  : Utilisateurs E-mail Ville admin@movierental.test Tunis amira@example.com Sousse karim@example.com Sfax
+
+Catalogue vu par l'admin
+  HTTP  : 200 /Movie
+  Menu  : Home | Privacy | Genres | Films | Mes locations | Locations | Clients | Utilisateurs | Statistiques | Déconnexion
+  Page  : Films Créer un film Tous les genres Action Comédie Drame Science-fiction Disponibles uniquement Rechercher Nom Genre Disponible Gladiator Action Oui Détails | Avis | Modifier | Supprimer Inception Science-fiction Non Détails | Avis | Modifier | Supprimer Interstellar Science-fiction Oui Détails | Avis | Modifier | Supprimer Page

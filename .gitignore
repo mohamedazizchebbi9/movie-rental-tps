@@ -1,0 +1,9 @@
+bin/
+obj/
+.vs/
+.vscode/
+*.user
+*.zip
+*.mdf
+*.ldf
+secrets.json

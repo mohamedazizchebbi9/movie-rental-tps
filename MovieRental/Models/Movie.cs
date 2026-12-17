@@ -16,4 +16,8 @@ public class Movie
     public Genre? Genre { get; set; }
 
     public bool IsAvailable { get; set; } = true;
+
+    // Jeton de concurrence, changé par SQL Server à chaque UPDATE de la ligne (voir Q10).
+    [Timestamp]
+    public byte[]? RowVersion { get; set; }
 }

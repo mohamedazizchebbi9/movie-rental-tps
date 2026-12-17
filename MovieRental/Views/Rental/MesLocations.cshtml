@@ -1,0 +1,26 @@
+@model List<RentalHistoryItemVm>
+@{ ViewData["Title"] = "Mes locations"; }
+
+<h1>Mes locations</h1>
+<partial name="_Messages" />
+
+@if (Model.Count == 0)
+{
+    <p>Vous n'avez encore loué aucun film. <a asp-controller="Movie" asp-action="Index">Voir le catalogue</a></p>
+}
+else
+{
+    <table class="table">
+        <thead><tr><th>Film</th><th>Date</th><th></th></tr></thead>
+        <tbody>
+        @foreach (var rental in Model)
+        {
+            <tr>
+                <td>@rental.MovieTitle</td>
+                <td>@DateTime.SpecifyKind(rental.RentedAt, DateTimeKind.Utc).ToLocalTime().ToString("dd/MM/yyyy HH:mm")</td>
+                <td class="text-end"><a asp-action="Details" asp-route-id="@rental.RentalId">Détails</a></td>
+            </tr>
+        }
+        </tbody>
+    </table>
+}

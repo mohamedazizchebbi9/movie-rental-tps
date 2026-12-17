@@ -10,6 +10,7 @@ public interface IRentalService
     Task<OperationResult> RentAsync(int movieId, int customerId);
     Task<List<RentalListItemVm>> GetAllAsync();
     Task<List<RentalHistoryItemVm>> GetRentalHistoryAsync(int customerId);
+    Task<RentalHistoryItemVm?> GetRentalAsync(int rentalId, int customerId);
     Task<List<Rental>> GetLastRentalsAsync(int customerId, int n);
     Task<List<MostRentedMovieVm>> GetMostRentedMoviesAsync(int top);
     Task<List<MovieListItemVm>> GetNeverRentedMoviesAsync();
@@ -36,9 +37,17 @@ public class RentalService(
         if (movie is null) return OperationResult.Fail("Ce film n'existe pas.");
         if (!movie.IsAvailable) return OperationResult.Fail("Ce film est déjà loué.");
 
-        // 1. Catalogue : réserver le film.
+        // 1. Catalogue : réserver le film. L'UPDATE porte sur la RowVersion lue plus haut :
+        //    si un autre client a loué le film entre-temps, aucune ligne n'est modifiée.
         movie.IsAvailable = false;
-        await catalogUnitOfWork.SaveChangesAsync();
+        try
+        {
+            await catalogUnitOfWork.SaveChangesAsync();
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            return OperationResult.Fail("Ce film vient d'être loué par un autre client.");
+        }
 
         // 2. Locations : enregistrer la location dans l'autre base.
         var rental = new Rental { MovieId = movieId, CustomerId = customerId, RentedAt = DateTime.UtcNow };
@@ -85,6 +94,17 @@ public class RentalService(
             .Select(r => new RentalHistoryItemVm(
                 r.Id, r.MovieId, titles.GetValueOrDefault(r.MovieId, DeletedMovie), r.RentedAt))
             .ToList();
+    }
+
+    // Contrôle de propriété (voir Q11) : la location n'est renvoyée que si elle appartient au client.
+    public async Task<RentalHistoryItemVm?> GetRentalAsync(int rentalId, int customerId)
+    {
+        var rental = await rentals.Query()
+            .FirstOrDefaultAsync(r => r.Id == rentalId && r.CustomerId == customerId);
+        if (rental is null) return null;
+        var titles = await GetTitlesAsync([rental.MovieId]);
+        return new RentalHistoryItemVm(
+            rental.Id, rental.MovieId, titles.GetValueOrDefault(rental.MovieId, DeletedMovie), rental.RentedAt);
     }
 
     // Titres de plusieurs films en une seule requête (WHERE Id IN ...).

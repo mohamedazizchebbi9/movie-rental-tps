@@ -1,37 +1,52 @@
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
 using MovieRental.Models;
-using MovieRental.Data;
+using MovieRental.Services;
 
 namespace MovieRental.Controllers;
 
-public class GenreController : Controller
+public class GenreController(IGenreService genreService) : Controller
 {
-    private readonly CatalogDbContext _db;
+    public async Task<IActionResult> Index() => View(await genreService.GetAllAsync());
 
-    public GenreController(CatalogDbContext db) => _db = db;
-
-    public async Task<IActionResult> Index()
-    {
-        return View(await _db.Genres.AsNoTracking().ToListAsync());
-    }
-
-    public IActionResult Create()
-    {
-        return View();
-    }
+    public IActionResult Create() => View();
 
     [HttpPost]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Create([Bind("Name")] Genre genre)
     {
-        if (!ModelState.IsValid)
-        {
-            return View(genre);
-        }
-
-        _db.Genres.Add(genre);
-        await _db.SaveChangesAsync();
+        if (!ModelState.IsValid) return View(genre);
+        await genreService.CreateAsync(genre.Name);
+        TempData["Success"] = $"Genre « {genre.Name} » créé.";
         return RedirectToAction(nameof(Index));
+    }
+
+    public async Task<IActionResult> Edit(Guid id)
+    {
+        var genre = await genreService.GetAsync(id);
+        return genre is null ? NotFound() : View(genre);
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> Edit(Guid id, [Bind("Id,Name")] Genre genre)
+    {
+        if (id != genre.Id) return NotFound();
+        if (!ModelState.IsValid) return View(genre);
+        SetMessage(await genreService.UpdateAsync(id, genre.Name), "Genre modifié.");
+        return RedirectToAction(nameof(Index));
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> Delete(Guid id)
+    {
+        SetMessage(await genreService.DeleteAsync(id), "Genre supprimé.");
+        return RedirectToAction(nameof(Index));
+    }
+
+    private void SetMessage(OperationResult result, string success)
+    {
+        if (result.Success) TempData["Success"] = success;
+        else TempData["Error"] = result.Error;
     }
 }

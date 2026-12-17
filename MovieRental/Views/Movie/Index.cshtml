@@ -1,66 +1,86 @@
-@model IEnumerable<Movie>
-
+@model MovieIndexViewModel
 @{
     ViewData["Title"] = "Films";
-    var currentPage = (int)ViewData["Page"]!;
-    var totalPages = (int)ViewData["TotalPages"]!;
+    var nameSort = Model.SortOrder is null or "name" ? "name_desc" : "name";
+    var genreSort = Model.SortOrder == "genre" ? "genre_desc" : "genre";
+
+    // Conserve filtres et tri dans les liens de tri et de pagination.
+    Dictionary<string, string> RouteFor(string? sort, int page)
+    {
+        var values = new Dictionary<string, string>
+        {
+            ["page"] = page.ToString(),
+            ["pageSize"] = Model.Movies.PageSize.ToString()
+        };
+        if (sort != null) values["sortOrder"] = sort;
+        if (!string.IsNullOrWhiteSpace(Model.Keyword)) values["keyword"] = Model.Keyword;
+        if (Model.GenreId != null) values["genreId"] = Model.GenreId.ToString()!;
+        if (Model.OnlyAvailable) values["onlyAvailable"] = "true";
+        return values;
+    }
 }
 
 <h1>Films</h1>
+<partial name="_Messages" />
 
-<p>
-    <a asp-action="Create" class="btn btn-primary">Créer un film</a>
-</p>
+<p><a asp-action="Create" class="btn btn-primary">Créer un film</a></p>
+
+<form asp-action="Index" method="get" class="row g-2 align-items-center mb-3">
+    <div class="col-auto"><input name="keyword" value="@Model.Keyword" class="form-control" placeholder="Titre" aria-label="Titre" /></div>
+    <div class="col-auto">
+        <select name="genreId" class="form-select" aria-label="Genre">
+            <option value="">Tous les genres</option>
+            @foreach (var g in Model.Genres)
+            {
+                <option value="@g.Id" selected="@(g.Id == Model.GenreId)">@g.Name</option>
+            }
+        </select>
+    </div>
+    <div class="col-auto">
+        <div class="form-check">
+            <input type="checkbox" name="onlyAvailable" value="true" id="onlyAvailable" class="form-check-input" checked="@Model.OnlyAvailable" />
+            <label for="onlyAvailable" class="form-check-label">Disponibles uniquement</label>
+        </div>
+    </div>
+    <div class="col-auto"><button type="submit" class="btn btn-outline-primary">Rechercher</button></div>
+</form>
 
 <table class="table">
     <thead>
         <tr>
-            <th>
-                <a asp-action="Index"
-                   asp-route-sortOrder="@ViewData["NameSort"]"
-                   asp-route-page="1"
-                   asp-route-pageSize="@ViewData["PageSize"]">Nom</a>
-            </th>
-            <th>
-                <a asp-action="Index"
-                   asp-route-sortOrder="@ViewData["GenreSort"]"
-                   asp-route-page="1"
-                   asp-route-pageSize="@ViewData["PageSize"]">Genre</a>
-            </th>
+            <th><a asp-action="Index" asp-all-route-data="@RouteFor(nameSort, 1)">Nom</a></th>
+            <th><a asp-action="Index" asp-all-route-data="@RouteFor(genreSort, 1)">Genre</a></th>
+            <th>Disponible</th>
             <th></th>
         </tr>
     </thead>
     <tbody>
-        @foreach (var movie in Model)
-        {
-            <tr>
-                <td>@movie.Name</td>
-                <td>@movie.Genre?.Name</td>
-                <td>
-                    <a asp-action="Details" asp-route-id="@movie.Id">Détails</a> |
-                    <a asp-action="Edit" asp-route-id="@movie.Id">Modifier</a> |
-                    <a asp-action="Delete" asp-route-id="@movie.Id">Supprimer</a> |
-                    <a asp-controller="Review" asp-action="Index" asp-route-movieId="@movie.Id">Avis</a> |
-                </td>
-            </tr>
-        }
+    @foreach (var movie in Model.Movies.Items)
+    {
+        <tr>
+            <td>@movie.Name</td>
+            <td>@movie.GenreName</td>
+            <td>@(movie.IsAvailable ? "Oui" : "Non")</td>
+            <td class="text-end">
+                <a asp-action="Details" asp-route-id="@movie.Id">Détails</a> |
+                <a asp-controller="Review" asp-action="Index" asp-route-movieId="@movie.Id">Avis</a>
+                | <a asp-action="Edit" asp-route-id="@movie.Id">Modifier</a>
+                | <a asp-action="Delete" asp-route-id="@movie.Id">Supprimer</a>
+            </td>
+        </tr>
+    }
     </tbody>
 </table>
+@if (Model.Movies.TotalCount == 0) { <p>Aucun film ne correspond à cette recherche.</p> }
 
 <nav aria-label="Pagination">
-    @if (currentPage > 1)
+    @if (Model.Movies.Page > 1)
     {
-        <a asp-action="Index"
-           asp-route-sortOrder="@ViewData["CurrentSort"]"
-           asp-route-page="@(currentPage - 1)"
-           asp-route-pageSize="@ViewData["PageSize"]">Précédent</a>
+        <a asp-action="Index" asp-all-route-data="@RouteFor(Model.SortOrder, Model.Movies.Page - 1)">Précédent</a>
     }
-    <span class="mx-2">Page @currentPage / @totalPages</span>
-    @if (currentPage < totalPages)
+    <span class="mx-2">Page @Model.Movies.Page / @Model.Movies.TotalPages</span>
+    @if (Model.Movies.Page < Model.Movies.TotalPages)
     {
-        <a asp-action="Index"
-           asp-route-sortOrder="@ViewData["CurrentSort"]"
-           asp-route-page="@(currentPage + 1)"
-           asp-route-pageSize="@ViewData["PageSize"]">Suivant</a>
+        <a asp-action="Index" asp-all-route-data="@RouteFor(Model.SortOrder, Model.Movies.Page + 1)">Suivant</a>
     }
 </nav>

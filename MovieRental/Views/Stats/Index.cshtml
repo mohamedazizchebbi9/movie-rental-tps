@@ -1,0 +1,26 @@
+@model StatsViewModel
+@{ ViewData["Title"] = "Statistiques"; }
+
+<h1>Statistiques</h1>
+<p>Moyenne de locations par client : <strong>@Model.AverageRentalsPerCustomer.ToString("0.00")</strong></p>
+
+<h2 class="h4">Films par genre</h2>
+<table class="table table-sm">
+    <thead><tr><th>Genre</th><th>Films</th></tr></thead>
+    <tbody>
+    @foreach (var g in Model.MoviesByGenre) { <tr><td>@g.GenreName</td><td>@g.MovieCount</td></tr> }
+    </tbody>
+</table>
+
+<h2 class="h4">Films les plus loués</h2>
+<table class="table table-sm">
+    <thead><tr><th>Film</th><th>Locations</th></tr></thead>
+    <tbody>
+    @foreach (var m in Model.MostRented) { <tr><td>@m.Title</td><td>@m.RentalCount</td></tr> }
+    </tbody>
+</table>
+
+<h2 class="h4">Films jamais loués</h2>
+<ul>
+    @foreach (var m in Model.NeverRented) { <li>@m.Name (@m.GenreName)</li> }
+</ul>

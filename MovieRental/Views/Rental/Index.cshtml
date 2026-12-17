@@ -1,32 +1,19 @@
-@model IEnumerable<Rental>
+@model List<RentalListItemVm>
+@{ ViewData["Title"] = "Toutes les locations"; }
 
-@{
-    ViewData["Title"] = "Rentals";
-}
-
-<h1>Rentals</h1>
-
-@if (TempData["RentalSuccess"] is string message)
-{
-    <div class="alert alert-success" role="status">@message</div>
-}
-
-<p>
-    <a asp-controller="Movie" asp-action="Index" class="btn btn-primary">Browse movies</a>
-</p>
+<h1>Toutes les locations</h1>
 
 <table class="table">
-    <thead>
-        <tr><th>Movie Id</th><th>Customer</th><th>Date</th></tr>
-    </thead>
+    <thead><tr><th>Film</th><th>Client</th><th>Date</th></tr></thead>
     <tbody>
-        @foreach (var rental in Model)
-        {
-            <tr>
-                <td>@rental.MovieId</td>
-                <td>@rental.Customer?.Name</td>
-                <td>@rental.RentedAt.ToLocalTime()</td>
-            </tr>
-        }
+    @foreach (var rental in Model)
+    {
+        <tr>
+            <td>@rental.MovieTitle</td>
+            <td>@rental.CustomerName</td>
+            <td>@DateTime.SpecifyKind(rental.RentedAt, DateTimeKind.Utc).ToLocalTime().ToString("dd/MM/yyyy HH:mm")</td>
+        </tr>
+    }
     </tbody>
 </table>
+@if (Model.Count == 0) { <p>Aucune location pour le moment.</p> }

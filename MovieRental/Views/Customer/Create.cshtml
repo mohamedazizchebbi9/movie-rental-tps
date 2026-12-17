@@ -3,15 +3,6 @@
 
 <h1>Nouveau client</h1>
 
-@if (ViewBag.Errors != null)
-{
-    <div class="text-danger">
-        <ul>
-            @foreach (string error in ViewBag.Errors) { <li>@error</li> }
-        </ul>
-    </div>
-}
-
 <form asp-action="Create" method="post">
     <div class="mb-3">
         <label asp-for="Name" class="form-label"></label>

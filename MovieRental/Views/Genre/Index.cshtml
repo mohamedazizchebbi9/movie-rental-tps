@@ -1,27 +1,25 @@
-@model IEnumerable<Genre>
-
-@{
-    ViewData["Title"] = "Genres";
-}
+@model List<Genre>
+@{ ViewData["Title"] = "Genres"; }
 
 <h1>Genres</h1>
+<partial name="_Messages" />
 
-<p>
-    <a asp-action="Create" class="btn btn-primary">Créer un genre</a>
-</p>
+<p><a asp-action="Create" class="btn btn-primary">Créer un genre</a></p>
 
 <table class="table">
-    <thead>
-        <tr>
-            <th>Nom</th>
-        </tr>
-    </thead>
+    <thead><tr><th>Nom</th><th></th></tr></thead>
     <tbody>
-        @foreach (var genre in Model)
-        {
-            <tr>
-                <td>@genre.Name</td>
-            </tr>
-        }
+    @foreach (var genre in Model)
+    {
+        <tr>
+            <td>@genre.Name</td>
+            <td class="text-end">
+                <a asp-action="Edit" asp-route-id="@genre.Id" class="btn btn-sm btn-outline-primary">Modifier</a>
+                <form asp-action="Delete" asp-route-id="@genre.Id" method="post" class="d-inline">
+                    <button type="submit" class="btn btn-sm btn-outline-danger">Supprimer</button>
+                </form>
+            </td>
+        </tr>
+    }
     </tbody>
 </table>

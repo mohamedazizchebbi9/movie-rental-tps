@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using MovieRental.Data;
 using MovieRental.Models;
+using MovieRental.Repositories;
 using MovieRental.Services;
 using MongoDB.Driver;
 
@@ -26,10 +27,23 @@ builder.Services.AddSingleton(sp =>
       .GetDatabase(builder.Configuration["MongoDb:DatabaseName"])
       .GetCollection<Review>("reviews"));
 
-// Scoped: depends on the two DbContexts (one per request).
-builder.Services.AddScoped<RentalService>();
-// Singleton: only depends on IMongoCollection, which is thread-safe.
-builder.Services.AddSingleton<ReviewService>();
+// Repositories : chaque entité est associée explicitement au contexte de sa base (voir Q1).
+builder.Services.AddScoped<IGenericRepository<Genre>, CatalogRepository<Genre>>();
+builder.Services.AddScoped<IMovieRepository, MovieRepository>();
+builder.Services.AddScoped<IGenericRepository<Customer>, RentalDbRepository<Customer>>();
+builder.Services.AddScoped<IGenericRepository<Rental>, RentalDbRepository<Rental>>();
+builder.Services.AddScoped<IGenericRepository<MembershipType>, RentalDbRepository<MembershipType>>();
+builder.Services.AddScoped<ICatalogUnitOfWork, CatalogUnitOfWork>();
+builder.Services.AddScoped<IRentalUnitOfWork, RentalUnitOfWork>();
+// Singleton possible : ne dépend que de IMongoCollection, qui est thread-safe.
+builder.Services.AddSingleton<IReviewRepository, ReviewRepository>();
+
+// Services métier : scoped, comme les DbContext dont ils dépendent (voir Q5).
+builder.Services.AddScoped<IMovieService, MovieService>();
+builder.Services.AddScoped<IGenreService, GenreService>();
+builder.Services.AddScoped<IRentalService, RentalService>();
+builder.Services.AddScoped<ICustomerService, CustomerService>();
+builder.Services.AddScoped<IReviewService, ReviewService>();
 
 var app = builder.Build();
 

@@ -1,54 +1,32 @@
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
-using MongoDB.Driver;
-using MovieRental.Data;
 using MovieRental.Models;
+using MovieRental.Services;
 
 namespace MovieRental.Controllers;
 
-public class ReviewController : Controller
+public class ReviewController(IReviewService reviewService, IMovieService movieService) : Controller
 {
-    private readonly IMongoCollection<Review> _reviews;
-    private readonly CatalogDbContext _catalog;
-
-    public ReviewController(IMongoCollection<Review> reviews, CatalogDbContext catalog)
-    {
-        _reviews = reviews;
-        _catalog = catalog;
-    }
-
     public async Task<IActionResult> Index(int movieId)
     {
-        var movie = await _catalog.Movies.AsNoTracking().FirstOrDefaultAsync(m => m.Id == movieId);
-        if (movie == null) return NotFound();
-
-        var reviews = await _reviews.Find(r => r.MovieId == movieId)
-                                    .SortByDescending(r => r.CreatedAt)
-                                    .ToListAsync();
+        var movie = await movieService.GetAsync(movieId);
+        if (movie is null) return NotFound();
         ViewData["MovieName"] = movie.Name;
-        return View(reviews);
+        return View(await reviewService.GetByMovieAsync(movieId));
     }
 
-    public async Task<IActionResult> Create(int movieId)
-    {
-        if (!await _catalog.Movies.AnyAsync(m => m.Id == movieId)) return NotFound();
-        return View(new Review { MovieId = movieId, Rating = 5 });
-    }
+    public async Task<IActionResult> Create(int movieId) =>
+        await movieService.ExistsAsync(movieId)
+            ? View(new Review { MovieId = movieId, Rating = 5 })
+            : NotFound();
 
     [HttpPost]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Create([Bind("MovieId,Author,Rating,Comment")] Review review, string? tagsText)
     {
-        // No foreign key in MongoDB, so the application has to check that the movie exists
-        if (!await _catalog.Movies.AnyAsync(m => m.Id == review.MovieId)) return NotFound();
+        // Pas de clé étrangère dans MongoDB : l'application vérifie que le film existe.
+        if (!await movieService.ExistsAsync(review.MovieId)) return NotFound();
         if (!ModelState.IsValid) return View(review);
-
-        review.Tags = (tagsText ?? "")
-            .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
-            .ToList();
-        review.CreatedAt = DateTime.UtcNow;
-
-        await _reviews.InsertOneAsync(review);
+        await reviewService.AddAsync(review.MovieId, review, tagsText);
         return RedirectToAction(nameof(Index), new { movieId = review.MovieId });
     }
 }

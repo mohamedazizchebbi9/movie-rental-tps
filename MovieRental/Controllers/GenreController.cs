@@ -1,11 +1,15 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using MovieRental.Models;
 using MovieRental.Services;
 
 namespace MovieRental.Controllers;
 
+// Liste publique ; création, édition et suppression réservées à l'administrateur.
+[Authorize(Roles = Roles.Admin)]
 public class GenreController(IGenreService genreService) : Controller
 {
+    [AllowAnonymous]
     public async Task<IActionResult> Index() => View(await genreService.GetAllAsync());
 
     public IActionResult Create() => View();

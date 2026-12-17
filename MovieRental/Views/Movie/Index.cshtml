@@ -23,7 +23,10 @@
 <h1>Films</h1>
 <partial name="_Messages" />
 
-<p><a asp-action="Create" class="btn btn-primary">Créer un film</a></p>
+@if (User.IsInRole(Roles.Admin))
+{
+    <p><a asp-action="Create" class="btn btn-primary">Créer un film</a></p>
+}
 
 <form asp-action="Index" method="get" class="row g-2 align-items-center mb-3">
     <div class="col-auto"><input name="keyword" value="@Model.Keyword" class="form-control" placeholder="Titre" aria-label="Titre" /></div>
@@ -64,8 +67,11 @@
             <td class="text-end">
                 <a asp-action="Details" asp-route-id="@movie.Id">Détails</a> |
                 <a asp-controller="Review" asp-action="Index" asp-route-movieId="@movie.Id">Avis</a>
-                | <a asp-action="Edit" asp-route-id="@movie.Id">Modifier</a>
-                | <a asp-action="Delete" asp-route-id="@movie.Id">Supprimer</a>
+                @if (User.IsInRole(Roles.Admin))
+                {
+                    <text>| <a asp-action="Edit" asp-route-id="@movie.Id">Modifier</a>
+                    | <a asp-action="Delete" asp-route-id="@movie.Id">Supprimer</a></text>
+                }
             </td>
         </tr>
     }

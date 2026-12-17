@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using MovieRental.Models;
@@ -6,13 +7,14 @@ using MovieRental.ViewModels;
 
 namespace MovieRental.Controllers;
 
+// Consultation et avis publics ; gestion du catalogue réservée à l'administrateur.
+[Authorize(Roles = Roles.Admin)]
 public class MovieController(
     IMovieService movieService,
     IGenreService genreService,
-    IRentalService rentalService,
-    ICustomerService customerService,
     IReviewService reviewService) : Controller
 {
+    [AllowAnonymous]
     public async Task<IActionResult> Index(
         string? keyword, Guid? genreId, bool onlyAvailable, string? sortOrder, int page = 1, int pageSize = 10) =>
         View(new MovieIndexViewModel
@@ -25,6 +27,7 @@ public class MovieController(
             SortOrder = sortOrder
         });
 
+    [AllowAnonymous]
     public async Task<IActionResult> Details(int id)
     {
         var vm = await BuildDetailsAsync(id, new Review());
@@ -40,21 +43,11 @@ public class MovieController(
             Movie = movie,
             Reviews = await reviewService.GetByMovieAsync(id),
             AverageRating = await reviewService.GetAverageRatingAsync(id),
-            NewReview = newReview,
-            Customers = new SelectList(await customerService.GetListAsync(), "Id", "Name")
+            NewReview = newReview
         };
     }
 
-    [HttpPost]
-    [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Rent(int id, int customerId)
-    {
-        var result = await rentalService.RentAsync(id, customerId);
-        if (result.Success) TempData["Success"] = "Film loué avec succès.";
-        else TempData["Error"] = result.Error;
-        return RedirectToAction(nameof(Details), new { id });
-    }
-
+    [AllowAnonymous]
     [HttpPost]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> AddReview(

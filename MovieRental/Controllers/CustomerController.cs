@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using MovieRental.Models;
@@ -5,6 +6,7 @@ using MovieRental.Services;
 
 namespace MovieRental.Controllers;
 
+[Authorize(Roles = Roles.Admin)]
 public class CustomerController(ICustomerService customerService) : Controller
 {
     public async Task<IActionResult> Index() => View(await customerService.GetListAsync());

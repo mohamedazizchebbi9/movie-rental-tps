@@ -34,3 +34,5 @@ public class StatsViewModel
     public List<MovieListItemVm> NeverRented { get; init; } = new();
     public double AverageRentalsPerCustomer { get; init; }
 }
+
+public record UserListItemVm(string Email, string City);

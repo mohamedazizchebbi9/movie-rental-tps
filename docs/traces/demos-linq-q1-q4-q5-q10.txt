@@ -1,0 +1,196 @@
+
+==============================================================================
+Q1 - GenericRepository<> enregistré en générique ouvert
+==============================================================================
+InvalidOperationException : Unable to resolve service for type 'Microsoft.EntityFrameworkCore.DbContext' while attempting to activate 'MovieRental.Repositories.GenericRepository`1[MovieRental.Models.MembershipType]'.
+
+==============================================================================
+Requêtes LINQ 1 à 12
+==============================================================================
+
+--- 1. Films du genre « Science-fiction »
+=> Inception, Interstellar, Matrix, Dune, Blade Runner, Arrival
+SQL> SELECT [m].[Id], [m].[GenreId], [m].[IsAvailable], [m].[Name], [m].[RowVersion], [g].[Id], [g].[Name]
+     FROM [Movies] AS [m]
+     INNER JOIN [Genres] AS [g] ON [m].[GenreId] = [g].[Id]
+     WHERE [g].[Name] = @genreName
+
+--- 2. Tous les films, OrderBy nom ThenBy genre
+=> Arrival [Science-fiction], Blade Runner [Science-fiction], Dune [Science-fiction], Gladiator [Action], Inception [Science-fiction], Interstellar [Science-fiction], Matrix [Science-fiction]
+SQL> SELECT [m].[Id], [m].[GenreId], [m].[IsAvailable], [m].[Name], [m].[RowVersion], [g].[Id], [g].[Name]
+     FROM [Movies] AS [m]
+     INNER JOIN [Genres] AS [g] ON [m].[GenreId] = [g].[Id]
+     ORDER BY [m].[Name], [g].[Name]
+
+--- 3. Films par GenreId
+=> Inception, Interstellar, Matrix, Dune, Blade Runner, Arrival
+SQL> SELECT [m].[Id], [m].[GenreId], [m].[IsAvailable], [m].[Name], [m].[RowVersion], [g].[Id], [g].[Name]
+     FROM [Movies] AS [m]
+     INNER JOIN [Genres] AS [g] ON [m].[GenreId] = [g].[Id]
+     WHERE [m].[GenreId] = @genreId
+
+--- 4. Disponibles d'un genre, page 2, 3 par page
+=> Inception, Interstellar, Matrix (page 2/2, 6 films)
+SQL> SELECT COUNT(*)
+     FROM [Movies] AS [m]
+     WHERE [m].[IsAvailable] = CAST(1 AS bit) AND [m].[GenreId] = @genreId
+SQL> SELECT [m0].[Id], [m0].[Name], [g].[Name], [m0].[IsAvailable]
+     FROM (
+         SELECT [m].[Id], [m].[GenreId], [m].[IsAvailable], [m].[Name]
+         FROM [Movies] AS [m]
+         WHERE [m].[IsAvailable] = CAST(1 AS bit) AND [m].[GenreId] = @genreId
+         ORDER BY [m].[Name], [m].[Id]
+         OFFSET @p ROWS FETCH NEXT @p ROWS ONLY
+     ) AS [m0]
+     INNER JOIN [Genres] AS [g] ON [m0].[GenreId] = [g].[Id]
+     ORDER BY [m0].[Name], [m0].[Id]
+
+--- 5. GetMovieListAsync
+=> Arrival/Science-fiction/True, Blade Runner/Science-fiction/True, Dune/Science-fiction/True, Gladiator/Action/True, Inception/Science-fiction/True, Interstellar/Science-fiction/True, Matrix/Science-fiction/True
+SQL> SELECT [m].[Id], [m].[Name], [g].[Name], [m].[IsAvailable]
+     FROM [Movies] AS [m]
+     INNER JOIN [Genres] AS [g] ON [m].[GenreId] = [g].[Id]
+     ORDER BY [m].[Name]
+
+--- 6. GetMovieCountByGenreAsync
+=> Science-fiction=6, Action=1, Drame=0
+SQL> SELECT [g].[Name], COUNT(CASE
+         WHEN [m].[Id] IS NOT NULL THEN 1
+     END)
+     FROM [Genres] AS [g]
+     LEFT JOIN [Movies] AS [m] ON [g].[Id] = [m].[GenreId]
+     GROUP BY [g].[Id], [g].[Name]
+     ORDER BY COUNT(CASE
+         WHEN [m].[Id] IS NOT NULL THEN 1
+     END) DESC, [g].[Name]
+
+--- 7. SearchAsync("INTER", sf, true)
+=> Interstellar
+SQL> SELECT [m].[Id], [m].[Name], [g].[Name], [m].[IsAvailable]
+     FROM [Movies] AS [m]
+     INNER JOIN [Genres] AS [g] ON [m].[GenreId] = [g].[Id]
+     WHERE LOWER([m].[Name]) LIKE @term_contains ESCAPE N'\' AND [m].[GenreId] = @genreId AND [m].[IsAvailable] = CAST(1 AS bit)
+     ORDER BY [m].[Name]
+
+--- 8. CanDeleteGenreAsync (Drame, Science-fiction)
+=> True, False
+SQL> SELECT CASE
+         WHEN EXISTS (
+             SELECT 1
+             FROM [Movies] AS [m]
+             WHERE [m].[GenreId] = @genreId) THEN CAST(1 AS bit)
+         ELSE CAST(0 AS bit)
+     END
+SQL> SELECT CASE
+         WHEN EXISTS (
+             SELECT 1
+             FROM [Movies] AS [m]
+             WHERE [m].[GenreId] = @genreId) THEN CAST(1 AS bit)
+         ELSE CAST(0 AS bit)
+     END
+
+--- 9. GetLastRentalsAsync(client 1, 2)
+=> film 1 le 03/12, film 2 le 02/12
+SQL> SELECT TOP(@p) [r].[Id], [r].[CustomerId], [r].[MovieId], [r].[RentedAt]
+     FROM [rental].[Rentals] AS [r]
+     WHERE [r].[CustomerId] = @customerId
+     ORDER BY [r].[RentedAt] DESC
+
+--- 10. GetMostRentedMoviesAsync(2)
+=> Inception=3, Gladiator=1
+SQL> SELECT TOP(@p) [r].[MovieId], COUNT(*) AS [Count]
+     FROM [rental].[Rentals] AS [r]
+     GROUP BY [r].[MovieId]
+     ORDER BY COUNT(*) DESC, [r].[MovieId]
+SQL> SELECT [m].[Id], [m].[Name]
+     FROM [Movies] AS [m]
+     WHERE [m].[Id] IN (@ids1, @ids2)
+
+--- 11. GetNeverRentedMoviesAsync
+=> Arrival, Blade Runner, Dune, Interstellar, Matrix
+SQL> SELECT DISTINCT [r].[MovieId]
+     FROM [rental].[Rentals] AS [r]
+SQL> SELECT [m].[Id], [m].[Name], [g].[Name], [m].[IsAvailable]
+     FROM [Movies] AS [m]
+     INNER JOIN [Genres] AS [g] ON [m].[GenreId] = [g].[Id]
+     WHERE [m].[Id] NOT IN (@rentedIds1, @rentedIds2)
+     ORDER BY [m].[Name]
+
+--- 12. GetAverageRentalsPerCustomerAsync
+=> 2.00
+SQL> SELECT AVG([s].[value])
+     FROM [rental].[Customers] AS [c]
+     OUTER APPLY (
+         SELECT CAST((
+             SELECT COUNT(*)
+             FROM [rental].[Rentals] AS [r]
+             WHERE [c].[Id] = [r].[CustomerId]) AS float) AS [value]
+     ) AS [s]
+
+--- I.6. GetRentalHistoryAsync(client 1) : 2 requêtes
+=> Inception le 03/12, Gladiator le 02/12, Inception le 01/12
+SQL> SELECT [r].[Id], [r].[MovieId], [r].[RentedAt]
+     FROM [rental].[Rentals] AS [r]
+     WHERE [r].[CustomerId] = @customerId
+     ORDER BY [r].[RentedAt] DESC
+SQL> SELECT [m].[Id], [m].[Name]
+     FROM [Movies] AS [m]
+     WHERE [m].[Id] IN (@ids1, @ids2)
+
+==============================================================================
+Requête n°4 : ToQueryString() et ToList() trop tôt
+==============================================================================
+--- Version correcte, ToQueryString() :
+DECLARE @8__locals2_sf uniqueIdentifier = '3f2b8c4e-5a1d-4e7b-9c60-1d2e3f4a5b6c';
+DECLARE @p int = 3;
+
+SELECT [m].[Name]
+FROM [Movies] AS [m]
+WHERE [m].[IsAvailable] = CAST(1 AS bit) AND [m].[GenreId] = @8__locals2_sf
+ORDER BY [m].[Name], [m].[Id]
+OFFSET @p ROWS FETCH NEXT @p ROWS ONLY
+
+--- Version correcte, SQL exécuté
+=> Inception, Interstellar, Matrix
+SQL> SELECT [m].[Name]
+     FROM [Movies] AS [m]
+     WHERE [m].[IsAvailable] = CAST(1 AS bit) AND [m].[GenreId] = @8__locals2_sf
+     ORDER BY [m].[Name], [m].[Id]
+     OFFSET @p ROWS FETCH NEXT @p ROWS ONLY
+
+--- Version fautive : ToList() avant Where/OrderBy/Skip/Take
+=> Inception, Interstellar, Matrix ; lignes lues en base : 7
+SQL> SELECT [m].[Id], [m].[GenreId], [m].[IsAvailable], [m].[Name], [m].[RowVersion]
+     FROM [Movies] AS [m]
+
+==============================================================================
+Q4 - join entre deux contextes, puis N+1
+==============================================================================
+InvalidOperationException : Cannot use multiple context instances within a single query execution. Ensure the query uses a single context instance.
+Version N+1 (une requête par location) : 5 requêtes SQL pour 4 locations.
+Version retenue (WHERE Id IN ...) : 2 requêtes SQL pour 4 locations.
+
+==============================================================================
+Q5 - MovieService enregistré en singleton
+==============================================================================
+a) Validation des portées activée (environnement Development) :
+AggregateException -> InvalidOperationException : Error while validating the service descriptor 'ServiceType: MovieRental.Services.IMovieService Lifetime: Singleton ImplementationType: MovieRental.Services.MovieService': Cannot consume scoped service 'MovieRental.Repositories.IMovieRepository' from singleton 'MovieRental.Services.IMovieService'.
+
+b) Sans validation (environnement Production) :
+Même instance (donc même DbContext) pour deux requêtes HTTP : True
+InvalidOperationException : A second operation was started on this context instance before a previous operation completed. This is usually caused by different threads concurrently using the same instance of DbContext. For more information on how to avoid threading issues with DbContext, see https://go.microsoft.com/fwlink/?linkid=2097913.
+
+==============================================================================
+Q10 - deux clients louent le même film au même instant
+==============================================================================
+SANS RowVersion :
+  client 1 : location acceptée
+  client 2 : location acceptée
+  locations créées pour ce film : 2
+  UPDATE envoyé : SET IMPLICIT_TRANSACTIONS OFF; SET NOCOUNT ON; UPDATE [Movies] SET [IsAvailable] = @p0 OUTPUT 1 WHERE [Id] = @p1; 
+
+AVEC RowVersion :
+  client 1 : location acceptée
+  client 2 : refus - Ce film vient d'être loué par un autre client.
+  locations créées pour ce film : 1
+  UPDATE envoyé : SET IMPLICIT_TRANSACTIONS OFF; SET NOCOUNT ON; UPDATE [Movies] SET [IsAvailable] = @p0 OUTPUT INSERTED.[RowVersion] WHERE [Id] = @p1 AND [RowVersion] = @p2; 
